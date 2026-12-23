@@ -734,7 +734,7 @@ function buildPrintReport(){
     return node;
   }
   add(report,'h1','PAS 2026 · Lagarto/SE');
-  add(report,'p','Cada quadrimestre mostra os valores preenchidos (numerador / denominador ou valor único) e o resultado em negrito. Traço indica dado ausente.');
+  add(report,'p','Quadrimestres: numerador / denominador e resultado, ou valor único. Meta cumprida: percentual de alcance no DigiSUS, pelo último quadrimestre calculável ou pela soma nas contagens. 100% indica meta atingida. Traço indica dado indisponível.');
   let current,body;
   for(const card of document.querySelectorAll('.card[data-idx]')){
     const ind=DATA[Number(card.dataset.idx)];
@@ -762,7 +762,10 @@ function buildPrintReport(){
         add(cell,'strong',result).style.display='block';
       }
     }
-    add(row,'td',printObservation(card,ind));
+    const observation=add(row,'td','');
+    const progress=card.querySelector('[data-digi-total]').textContent;
+    add(observation,'strong','Meta cumprida: '+progress+'. ');
+    observation.append(printObservation(card,ind));
   }
   if(!current) add(report,'p','Nenhum indicador corresponde aos filtros.');
 }
