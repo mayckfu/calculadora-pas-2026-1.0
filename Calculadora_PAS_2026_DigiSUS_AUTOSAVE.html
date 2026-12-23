@@ -100,6 +100,20 @@ th{background:#f7f9fa}
 .search{flex:1;min-width:220px;min-height:42px;border:1px solid #cbd5df;border-radius:8px;padding:8px 10px;font-size:14px}
 @media(max-width:800px){header{position:static}.grid{grid-template-columns:1fr}.fields{grid-template-columns:1fr}select{min-width:0;width:100%}}
 @media print{header{position:static}.tools,.info{display:none}body{background:#fff}.card{break-inside:avoid}}
+
+#printReport{display:none}
+@media print{
+ @page{size:A4 portrait;margin:12mm}
+ body > :not(#printReport){display:none!important}
+ body{margin:0;padding:0}
+ #printReport{display:block;color:#132b40;font:10pt Arial}
+ #printReport h1{font-size:16pt;margin:0 0 4mm}
+ #printReport h2{font-size:12pt;color:#126075;break-after:avoid}
+ #printReport table{width:100%;border-collapse:collapse;font-size:9pt}
+ #printReport tr{break-inside:avoid}
+ #printReport th,#printReport td{padding:2mm 1mm;border-bottom:1px solid #abc;text-align:center}
+ #printReport :is(th,td):first-child{text-align:left;width:52%}
+}
 </style>
 </head>
 <body>
@@ -110,7 +124,7 @@ th{background:#f7f9fa}
   <div class="tools">
     <select id="filterDir"><option value="">Todas as diretrizes</option></select>
     <input class="search" id="search" placeholder="Buscar indicador, código ou palavra...">
-    <button class="primary" id="print">Imprimir / Salvar PDF</button>
+    <button class="primary" id="print">Imprimir seleção / PDF</button>
     <button class="secondary" id="exportData">Exportar backup</button>
     <label class="secondary" style="cursor:pointer;display:inline-flex;align-items:center">
       Importar backup
@@ -687,6 +701,43 @@ document.getElementById('importData').addEventListener('change',e=>{
   if(file) importBackupFile(file);
   e.target.value='';
 });
+
+function buildPrintReport(){
+  document.getElementById('printReport')?.remove();
+  const report=document.createElement('section');
+  report.id='printReport';
+  document.body.append(report);
+  function add(parent,tag,text){
+    const node=document.createElement(tag);
+    node.textContent=text;
+    parent.append(node);
+    return node;
+  }
+  add(report,'h1','PAS 2026 · Lagarto/SE');
+  add(report,'p','Resultados por quadrimestre · Traço indica resultado indisponível.');
+  let current,body;
+  for(const card of document.querySelectorAll('.card[data-idx]')){
+    const ind=DATA[Number(card.dataset.idx)];
+    if(current!==ind.diretriz){
+      current=ind.diretriz;
+      add(report,'h2',current);
+      const table=add(report,'table','');
+      const head=table.createTHead().insertRow();
+      for(const title of ['Indicador','Meta 2026','1º quad.','2º quad.','3º quad.']) add(head,'th',title);
+      body=table.createTBody();
+    }
+    const row=body.insertRow();
+    add(row,'td',ind.code+' · '+ind.indicator);
+    add(row,'td',ind.target2026);
+    for(const q of [1,2,3]){
+      const result=card.querySelector('[data-qres="'+q+'"]').textContent;
+      add(row,'td',result.includes('—')?'—':result);
+    }
+  }
+  if(!current) add(report,'p','Nenhum indicador corresponde aos filtros.');
+}
+window.addEventListener('beforeprint',buildPrintReport);
+window.addEventListener('afterprint',()=>document.getElementById('printReport')?.remove());
 document.getElementById('print').addEventListener('click',()=>window.print());
 document.getElementById('btnHistory').addEventListener('click', () => {
   document.getElementById('historyModal').style.display='flex';
