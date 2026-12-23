@@ -111,9 +111,10 @@ th{background:#f7f9fa}
  #printReport h2{font-size:12pt;color:#126075;break-after:avoid}
  #printReport table{width:100%;border-collapse:collapse;font-size:9pt}
  #printReport tr{break-inside:avoid}
- #printReport th,#printReport td{padding:2mm 1mm;border-bottom:1px solid #abc;text-align:center}
- #printReport :is(th,td):first-child{text-align:left;width:52%}
+ #printReport th,#printReport td{padding:1.1mm .8mm;border-bottom:1px solid #abc;text-align:center}
+ #printReport :is(th,td):first-child{text-align:left;width:36%}
 }
+@media print{#printReport :is(th,td):last-child{text-align:left;width:32%} #printReport table{font-size:8.5pt}}
 </style>
 </head>
 <body>
@@ -702,6 +703,31 @@ document.getElementById('importData').addEventListener('change',e=>{
   e.target.value='';
 });
 
+function printObservation(card,ind){
+  const notes=[];
+  const labels=fieldLabels(ind);
+  for(const q of [1,2,3]){
+    const inputs=[...card.querySelectorAll('input[data-q="'+q+'"]')];
+    const missing=inputs.filter(input=>!input.value);
+    if(missing.length===inputs.length){
+      notes.push(q+'º sem dados');
+    }else if(missing.length){
+      const label=labels[Number(missing[0].dataset.qv)].split(' – ')[0];
+      notes.push(q+'º sem '+label.toLowerCase());
+    }else if(inputs.length===2 && Number(inputs[1].value)===0){
+      notes.push(q+'º com denominador zero');
+    }
+  }
+  const gap=card.querySelector('[data-gap]').textContent;
+  if(gap.startsWith('Faltam aproximadamente')){
+    notes.unshift(gap.split(' para alcançar')[0].replace('aproximadamente ','').replace('ocorrência(s)/pessoa(s) no numerador','no numerador'));
+  }else if(gap.startsWith('Meta anual alcançada')){
+    notes.unshift('Meta alcançada');
+  }else if(!gap.startsWith('Preencha')){
+    notes.unshift(gap);
+  }
+  return notes.join(' · ');
+}
 function buildPrintReport(){
   document.getElementById('printReport')?.remove();
   const report=document.createElement('section');
@@ -723,7 +749,7 @@ function buildPrintReport(){
       add(report,'h2',current);
       const table=add(report,'table','');
       const head=table.createTHead().insertRow();
-      for(const title of ['Indicador','Meta 2026','1º quad.','2º quad.','3º quad.']) add(head,'th',title);
+      for(const title of ['Indicador','Meta 2026','1º quad.','2º quad.','3º quad.','Observações e saldo da meta']) add(head,'th',title);
       body=table.createTBody();
     }
     const row=body.insertRow();
@@ -733,6 +759,7 @@ function buildPrintReport(){
       const result=card.querySelector('[data-qres="'+q+'"]').textContent;
       add(row,'td',result.includes('—')?'—':result);
     }
+    add(row,'td',printObservation(card,ind));
   }
   if(!current) add(report,'p','Nenhum indicador corresponde aos filtros.');
 }
