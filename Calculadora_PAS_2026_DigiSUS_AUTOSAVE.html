@@ -111,10 +111,10 @@ th{background:#f7f9fa}
  #printReport h2{font-size:12pt;color:#126075;break-after:avoid}
  #printReport table{width:100%;border-collapse:collapse;font-size:9pt}
  #printReport tr{break-inside:avoid}
- #printReport th,#printReport td{padding:1.1mm .8mm;border-bottom:1px solid #abc;text-align:center}
- #printReport :is(th,td):first-child{text-align:left;width:36%}
+ #printReport th,#printReport td{padding:.7mm .6mm;border-bottom:1px solid #abc;text-align:center}
+ #printReport :is(th,td):first-child{text-align:left;width:30%}
 }
-@media print{#printReport :is(th,td):last-child{text-align:left;width:32%} #printReport table{font-size:8.5pt}}
+@media print{#printReport :is(th,td):last-child{text-align:left;width:43%} #printReport table{font-size:8pt}}
 </style>
 </head>
 <body>
@@ -719,13 +719,7 @@ function printObservation(card,ind){
     }
   }
   const gap=card.querySelector('[data-gap]').textContent;
-  if(gap.startsWith('Faltam aproximadamente')){
-    notes.unshift(gap.split(' para alcançar')[0].replace('aproximadamente ','').replace('ocorrência(s)/pessoa(s) no numerador','no numerador'));
-  }else if(gap.startsWith('Meta anual alcançada')){
-    notes.unshift('Meta alcançada');
-  }else if(!gap.startsWith('Preencha')){
-    notes.unshift(gap);
-  }
+  notes.unshift(gap);
   return notes.join(' · ');
 }
 function buildPrintReport(){
