@@ -112,9 +112,9 @@ th{background:#f7f9fa}
  #printReport table{width:100%;border-collapse:collapse;font-size:9pt}
  #printReport tr{break-inside:avoid}
  #printReport th,#printReport td{padding:.7mm .6mm;border-bottom:1px solid #abc;text-align:center}
- #printReport :is(th,td):first-child{text-align:left;width:30%}
+ #printReport :is(th,td):first-child{text-align:left;width:27%}
 }
-@media print{#printReport :is(th,td):last-child{text-align:left;width:43%} #printReport table{font-size:8pt}}
+@media print{#printReport :is(th,td):last-child{text-align:left;width:39%} #printReport table{font-size:8pt}}
 </style>
 </head>
 <body>
@@ -734,7 +734,7 @@ function buildPrintReport(){
     return node;
   }
   add(report,'h1','PAS 2026 · Lagarto/SE');
-  add(report,'p','Resultados por quadrimestre · Traço indica resultado indisponível.');
+  add(report,'p','Cada quadrimestre mostra os valores preenchidos (numerador / denominador ou valor único) e o resultado em negrito. Traço indica dado ausente.');
   let current,body;
   for(const card of document.querySelectorAll('.card[data-idx]')){
     const ind=DATA[Number(card.dataset.idx)];
@@ -747,11 +747,20 @@ function buildPrintReport(){
       body=table.createTBody();
     }
     const row=body.insertRow();
-    add(row,'td',ind.code+' · '+ind.indicator);
+    const indicatorCell=add(row,'td',ind.code+' · '+ind.indicator);
+    const annual=Array.from(card.querySelectorAll('input[data-v]'),field=>field.value);
+    if(annual.some(Boolean)){
+      add(indicatorCell,'div','Anual informado: '+annual.map(value=>value || '—').join(' / '));
+    }
     add(row,'td',ind.target2026);
     for(const q of [1,2,3]){
       const result=card.querySelector('[data-qres="'+q+'"]').textContent;
-      add(row,'td',result.includes('—')?'—':result);
+      const fields=card.querySelectorAll('input[data-q="'+q+'"]');
+      const values=Array.from(fields,field=>field.value || '—');
+      const cell=add(row,'td',values.join(' / '));
+      if(fields.length>1 && !result.includes('—')){
+        add(cell,'strong',result).style.display='block';
+      }
     }
     add(row,'td',printObservation(card,ind));
   }
